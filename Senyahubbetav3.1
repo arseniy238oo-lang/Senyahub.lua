@@ -1,0 +1,304 @@
+-- SENYA HUB V3.1
+-- Get a Grip | Delta Android
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SENYAHUB"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.fromOffset(500, 340)
+main.Position = UDim2.new(.5,-250,.5,-170)
+main.BackgroundColor3 = Color3.fromRGB(18,18,25)
+main.Active = true
+main.Draggable = true
+Instance.new("UICorner",main).CornerRadius=UDim.new(0,12)
+
+local title=Instance.new("TextLabel",main)
+title.Size=UDim2.new(1,0,0,40)
+title.Text="SENYA HUB V3.1"
+title.TextColor3=Color3.fromRGB(190,120,255)
+title.BackgroundColor3=Color3.fromRGB(35,25,50)
+title.Font=Enum.Font.GothamBold
+title.TextSize=20
+
+local sidebar=Instance.new("Frame",main)
+sidebar.Position=UDim2.fromOffset(5,48)
+sidebar.Size=UDim2.fromOffset(115,285)
+sidebar.BackgroundTransparency=1
+
+local pages=Instance.new("Frame",main)
+pages.Position=UDim2.fromOffset(125,48)
+pages.Size=UDim2.new(1,-135,1,-58)
+pages.BackgroundTransparency=1
+
+local currentPage
+
+local function newPage(name)
+    local p=Instance.new("ScrollingFrame",pages)
+    p.Size=UDim2.fromScale(1,1)
+    p.BackgroundTransparency=1
+    p.Visible=false
+    p.ScrollBarThickness=3
+    p.CanvasSize=UDim2.new(0,0,0,500)
+    local layout=Instance.new("UIListLayout",p)
+    layout.Padding=UDim.new(0,6)
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        p.CanvasSize=UDim2.new(0,0,0,layout.AbsoluteContentSize.Y+10)
+    end)
+
+    local tab=Instance.new("TextButton",sidebar)
+    tab.Size=UDim2.new(1,0,0,36)
+    tab.BackgroundColor3=Color3.fromRGB(48,35,65)
+    tab.Text=name
+    tab.TextColor3=Color3.new(1,1,1)
+    tab.Font=Enum.Font.GothamBold
+    tab.TextSize=12
+    tab.MouseButton1Click:Connect(function()
+        if currentPage then currentPage.Visible=false end
+        p.Visible=true
+        currentPage=p
+    end)
+
+    if not currentPage then
+        currentPage=p
+        p.Visible=true
+    end
+    return p
+end
+
+local function button(page,name,callback)
+    local b=Instance.new("TextButton",page)
+    b.Size=UDim2.new(1,-5,0,35)
+    b.BackgroundColor3=Color3.fromRGB(48,38,65)
+    b.Text=name
+    b.TextColor3=Color3.new(1,1,1)
+    b.Font=Enum.Font.Gotham
+    b.TextSize=13
+    Instance.new("UICorner",b).CornerRadius=UDim.new(0,7)
+    b.MouseButton1Click:Connect(callback)
+end
+
+local function label(page,name)
+    local l=Instance.new("TextLabel",page)
+    l.Size=UDim2.new(1,-5,0,28)
+    l.BackgroundTransparency=1
+    l.Text=name
+    l.TextColor3=Color3.new(1,1,1)
+    l.Font=Enum.Font.GothamBold
+    l.TextSize=13
+end
+
+-- PLAYER
+local player=newPage("PLAYER")
+local speed=16
+local noclip=false
+local fly=false
+local flySpeed=50
+
+label(player,"MOVEMENT")
+button(player,"WalkSpeed +5",function()
+    speed=math.min(speed+5,100)
+    local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if h then h.WalkSpeed=speed end
+end)
+button(player,"Reset WalkSpeed",function()
+    speed=16
+    local h=LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if h then h.WalkSpeed=16 end
+end)
+button(player,"Noclip ON/OFF",function()
+    noclip=not noclip
+end)
+button(player,"Fly ON/OFF",function()
+    fly=not fly
+end)
+button(player,"Fly Speed +10",function()
+    flySpeed=math.min(flySpeed+10,150)
+end)
+
+local flyConnection=RunService.Heartbeat:Connect(function()
+    local char=LP.Character
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    if noclip then
+        for _,v in ipairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide=false end
+        end
+    end
+
+    if fly then
+        local root=char:FindFirstChild("HumanoidRootPart")
+        if root then
+            local d=hum.MoveDirection
+            root.AssemblyLinearVelocity=Vector3.new(
+                d.X*flySpeed,0,d.Z*flySpeed
+            )
+        end
+    end
+end)
+
+-- VISUALS
+local visuals=newPage("VISUALS")
+local esp=false
+local espObjects={}
+
+local function clearESP()
+    for _,v in ipairs(espObjects) do
+        pcall(function() v:Destroy() end)
+    end
+    table.clear(espObjects)
+end
+
+local function highlight(obj,color,text)
+    local h=Instance.new("Highlight")
+    h.Adornee=obj
+    h.FillColor=color
+    h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+    h.Parent=gui
+    table.insert(espObjects,h)
+
+    local root=obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart",true)
+    if root then
+        local bb=Instance.new("BillboardGui")
+        bb.Adornee=root
+        bb.Size=UDim2.fromOffset(180,35)
+        bb.AlwaysOnTop=true
+        bb.Parent=gui
+        table.insert(espObjects,bb)
+        local t=Instance.new("TextLabel",bb)
+        t.Size=UDim2.fromScale(1,1)
+        t.BackgroundTransparency=1
+        t.TextColor3=color
+        t.TextStrokeTransparency=0
+        t.Text=text
+    end
+end
+
+button(visuals,"ESP Players ON/OFF",function()
+    esp=not esp
+    clearESP()
+    if esp then
+        for _,p in ipairs(Players:GetPlayers()) do
+            if p~=LP and p.Character then
+                highlight(p.Character,Color3.fromRGB(180,100,255),p.Name)
+            end
+        end
+    end
+end)
+
+-- Поиск ББ и поездов
+local bunkerWords={"bunker","shelter","бомбоубежище","убежище"}
+local trainWords={"train","sapsan","ласточка","сапсан","ласточка"}
+
+local function contains(name,words)
+    name=string.lower(name)
+    for _,w in ipairs(words) do
+        if string.find(name,w,1,true) then return true end
+    end
+    return false
+end
+
+local function scan(words,color,kind)
+    local found={}
+    for _,obj in ipairs(workspace:GetDescendants()) do
+        if (obj:IsA("Model") or obj:IsA("BasePart"))
+            and contains(obj.Name,words) then
+            table.insert(found,obj)
+            if esp then highlight(obj,color,kind..": "..obj.Name) end
+        end
+    end
+    return found
+end
+
+button(visuals,"ESP Bunker",function()
+    clearESP()
+    esp=true
+    local found=scan(bunkerWords,Color3.fromRGB(80,230,130),"ББ")
+    label(visuals,"Бомбоубежищ: "..#found)
+end)
+
+button(visuals,"ESP Trains",function()
+    clearESP()
+    esp=true
+    local found=scan(trainWords,Color3.fromRGB(255,190,70),"ПОЕЗД")
+    label(visuals,"Поездов: "..#found)
+end)
+
+-- TRAINS / TELEPORTS
+local trains=newPage("TRAINS")
+button(trains,"Найти поезда",function()
+    local found=scan(trainWords,Color3.fromRGB(255,190,70),"ПОЕЗД")
+    label(trains,"Найдено: "..#found)
+    for i,obj in ipairs(found) do
+        button(trains,obj.Name,function()
+            local root=obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart",true)
+            local hrp=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+            if root and hrp then hrp.CFrame=root.CFrame+Vector3.new(0,5,0) end
+        end)
+    end
+end)
+
+local teleports=newPage("TELEPORTS")
+button(teleports,"Найти ББ",function()
+    local found=scan(bunkerWords,Color3.fromRGB(80,230,130),"ББ")
+    label(teleports,"Найдено: "..#found)
+    for _,obj in ipairs(found) do
+        button(teleports,obj.Name,function()
+            local root=obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart",true)
+            local hrp=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+            if root and hrp then hrp.CFrame=root.CFrame+Vector3.new(0,5,0) end
+        end)
+    end
+end)
+
+-- EFFECTS
+local effects=newPage("EFFECTS")
+button(effects,"Purple Aura",function()
+    local char=LP.Character
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    if not root or root:FindFirstChild("SenyaAura") then return end
+    local emitter=Instance.new("ParticleEmitter")
+    emitter.Name="SenyaAura"
+    emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
+    emitter.Rate=25
+    emitter.Lifetime=NumberRange.new(1)
+    emitter.Speed=NumberRange.new(1,3)
+    emitter.Parent=root
+end)
+button(effects,"Remove Aura",function()
+    local root=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+    if root and root:FindFirstChild("SenyaAura") then
+        root.SenyaAura:Destroy()
+    end
+end)
+
+-- SETTINGS
+local settings=newPage("SETTINGS")
+local mini=Instance.new("TextButton",gui)
+mini.Size=UDim2.fromOffset(90,35)
+mini.Position=UDim2.new(0,10,.5,0)
+mini.Text="SENYA"
+mini.Visible=false
+mini.MouseButton1Click:Connect(function()
+    main.Visible=true
+    mini.Visible=false
+end)
+
+button(settings,"Collapse Menu",function()
+    main.Visible=false
+    mini.Visible=true
+end)
+button(settings,"Close Hub",function()
+    flyConnection:Disconnect()
+    clearESP()
+    gui:Destroy()
+end)
+
+print("SENYA HUB V3.1 loaded")
