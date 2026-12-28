@@ -1,0 +1,509 @@
+--[[
+    SENYA HUB V3.2.3
+    FRIENDS EDITION
+    Delta Android
+    NIGHT VISION UPDATE
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local LP = Players.LocalPlayer
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "SENYAHUB_V323"
+GUI.ResetOnSpawn = false
+GUI.Parent = game:GetService("CoreGui")
+
+local Purple = Color3.fromRGB(175, 100, 255)
+local Dark = Color3.fromRGB(18, 16, 26)
+local Panel = Color3.fromRGB(34, 27, 47)
+
+-- MAIN WINDOW
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(500, 340)
+Main.Position = UDim2.new(0.5, -250, 0.5, -170)
+Main.BackgroundColor3 = Dark
+Main.Parent = GUI
+
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 14)
+
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color = Purple
+Stroke.Thickness = 2
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundColor3 = Panel
+Title.Text = "✦ SENYA HUB V3.2.3 ✦"
+Title.TextColor3 = Purple
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 21
+Title.Parent = Main
+
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 12)
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Position = UDim2.fromOffset(8, 53)
+Sidebar.Size = UDim2.fromOffset(112, 275)
+Sidebar.BackgroundTransparency = 1
+Sidebar.Parent = Main
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 7)
+SideLayout.Parent = Sidebar
+
+local Pages = Instance.new("Frame")
+Pages.Position = UDim2.fromOffset(128, 53)
+Pages.Size = UDim2.new(1, -136, 1, -62)
+Pages.BackgroundTransparency = 1
+Pages.Parent = Main
+
+local CurrentPage
+
+-- PAGE CREATION
+
+local function CreatePage(Name)
+    local Page = Instance.new("ScrollingFrame")
+    Page.Size = UDim2.fromScale(1, 1)
+    Page.BackgroundTransparency = 1
+    Page.ScrollBarThickness = 3
+    Page.Visible = false
+    Page.Parent = Pages
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0, 7)
+    Layout.Parent = Page
+
+    Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        Page.CanvasSize = UDim2.fromOffset(
+            0,
+            Layout.AbsoluteContentSize.Y + 10
+        )
+    end)
+
+    local Tab = Instance.new("TextButton")
+    Tab.Size = UDim2.new(1, 0, 0, 37)
+    Tab.BackgroundColor3 = Panel
+    Tab.Text = Name
+    Tab.TextColor3 = Color3.new(1, 1, 1)
+    Tab.Font = Enum.Font.GothamBold
+    Tab.TextSize = 12
+    Tab.Parent = Sidebar
+
+    Instance.new("UICorner", Tab).CornerRadius = UDim.new(0, 8)
+
+    Tab.MouseButton1Click:Connect(function()
+        if CurrentPage then
+            CurrentPage.Visible = false
+        end
+
+        CurrentPage = Page
+        Page.Visible = true
+
+        for _, ButtonObject in ipairs(Sidebar:GetChildren()) do
+            if ButtonObject:IsA("TextButton") then
+                ButtonObject.BackgroundColor3 = Panel
+            end
+        end
+
+        TweenService:Create(Tab, TweenInfo.new(.15), {
+            BackgroundColor3 = Purple
+        }):Play()
+    end)
+
+    if not CurrentPage then
+        CurrentPage = Page
+        Page.Visible = true
+        Tab.BackgroundColor3 = Purple
+    end
+
+    return Page
+end
+
+-- LABEL
+
+local function Label(Page, Text)
+    local L = Instance.new("TextLabel")
+    L.Size = UDim2.new(1, -5, 0, 28)
+    L.BackgroundTransparency = 1
+    L.Text = Text
+    L.TextColor3 = Purple
+    L.Font = Enum.Font.GothamBold
+    L.TextSize = 14
+    L.Parent = Page
+
+    return L
+end
+
+-- BUTTON
+
+local function Button(Page, Text, Callback)
+    local B = Instance.new("TextButton")
+    B.Size = UDim2.new(1, -5, 0, 38)
+    B.BackgroundColor3 = Panel
+    B.Text = Text
+    B.TextColor3 = Color3.new(1, 1, 1)
+    B.Font = Enum.Font.Gotham
+    B.TextSize = 13
+    B.Parent = Page
+
+    Instance.new("UICorner", B).CornerRadius = UDim.new(0, 8)
+
+    B.MouseButton1Click:Connect(function()
+        TweenService:Create(B, TweenInfo.new(.12), {
+            BackgroundColor3 = Purple
+        }):Play()
+
+        task.spawn(Callback)
+    end)
+
+    return B
+end
+
+-- SLIDER
+
+local function Slider(Page, Name, Min, Max, Default, Callback)
+    Label(Page, Name)
+
+    local Value = Default
+
+    local Bar = Instance.new("Frame")
+    Bar.Size = UDim2.new(1, -10, 0, 12)
+    Bar.BackgroundColor3 = Panel
+    Bar.Parent = Page
+
+    Instance.new("UICorner", Bar).CornerRadius = UDim.new(1, 0)
+
+    local Fill = Instance.new("Frame")
+    Fill.Size = UDim2.new((Default-Min)/(Max-Min), 0, 1, 0)
+    Fill.BackgroundColor3 = Purple
+    Fill.Parent = Bar
+
+    Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+
+    local Display = Instance.new("TextLabel")
+    Display.Size = UDim2.new(1, 0, 0, 25)
+    Display.BackgroundTransparency = 1
+    Display.TextColor3 = Color3.new(1, 1, 1)
+    Display.Text = tostring(Default)
+    Display.Parent = Page
+
+    local Dragging = false
+
+    local function Update(Input)
+        local X = math.clamp(
+            (Input.Position.X - Bar.AbsolutePosition.X) /
+            Bar.AbsoluteSize.X,
+            0,
+            1
+        )
+
+        Value = math.floor(Min + (Max-Min)*X)
+
+        Fill.Size = UDim2.new(X, 0, 1, 0)
+        Display.Text = tostring(Value)
+
+        Callback(Value)
+    end
+
+    Bar.InputBegan:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = true
+            Update(Input)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(Input)
+        if Dragging and (
+            Input.UserInputType == Enum.UserInputType.Touch
+            or Input.UserInputType == Enum.UserInputType.MouseMovement
+        ) then
+            Update(Input)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = false
+        end
+    end)
+end
+
+-- PLAYER
+
+local PlayerPage = CreatePage("PLAYER")
+
+local Speed = 16
+
+local function ApplySpeed()
+    local Character = LP.Character
+    local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+
+    if Humanoid then
+        Humanoid.WalkSpeed = Speed
+    end
+end
+
+Label(PlayerPage, "MOVEMENT")
+
+Slider(PlayerPage, "WALK SPEED", 16, 100, 16, function(V)
+    Speed = V
+    ApplySpeed()
+end)
+
+Button(PlayerPage, "RESET SPEED", function()
+    Speed = 16
+    ApplySpeed()
+end)
+
+-- VISUALS
+
+local VisualPage = CreatePage("VISUALS")
+
+local ESPEnabled = false
+local ESPObjects = {}
+
+local function ClearESP()
+    for _, Object in ipairs(ESPObjects) do
+        pcall(function()
+            Object:Destroy()
+        end)
+    end
+
+    table.clear(ESPObjects)
+end
+
+local function AddESP(Character, Color, Text)
+    if not Character then return end
+
+    local Highlight = Instance.new("Highlight")
+    Highlight.Adornee = Character
+    Highlight.FillColor = Color
+    Highlight.OutlineColor = Color
+    Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    Highlight.Parent = GUI
+
+    table.insert(ESPObjects, Highlight)
+
+    local Root = Character:FindFirstChild("HumanoidRootPart")
+
+    if Root then
+        local Billboard = Instance.new("BillboardGui")
+        Billboard.Adornee = Root
+        Billboard.Size = UDim2.fromOffset(180, 35)
+        Billboard.StudsOffset = Vector3.new(0, 3, 0)
+        Billboard.AlwaysOnTop = true
+        Billboard.Parent = GUI
+
+        local TextLabel = Instance.new("TextLabel")
+        TextLabel.Size = UDim2.fromScale(1, 1)
+        TextLabel.BackgroundTransparency = 1
+        TextLabel.Text = Text
+        TextLabel.TextColor3 = Color
+        TextLabel.TextStrokeTransparency = 0
+        TextLabel.TextSize = 14
+        TextLabel.Font = Enum.Font.GothamBold
+        TextLabel.Parent = Billboard
+
+        table.insert(ESPObjects, Billboard)
+    end
+end
+
+local function UpdateESP()
+    ClearESP()
+
+    if ESPEnabled then
+        for _, Player in ipairs(Players:GetPlayers()) do
+            if Player ~= LP and Player.Character then
+                AddESP(
+                    Player.Character,
+                    Purple,
+                    Player.Name
+                )
+            end
+        end
+    end
+end
+
+Button(VisualPage, "PLAYER ESP ON/OFF", function()
+    ESPEnabled = not ESPEnabled
+    UpdateESP()
+end)
+
+Players.PlayerAdded:Connect(function()
+    task.wait(2)
+    UpdateESP()
+end)
+
+Players.PlayerRemoving:Connect(UpdateESP)
+
+-- NIGHT VISION
+
+local NightVision = false
+
+local OriginalLighting = {
+    Brightness = Lighting.Brightness,
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient,
+    ClockTime = Lighting.ClockTime,
+    FogEnd = Lighting.FogEnd,
+    ExposureCompensation = Lighting.ExposureCompensation
+}
+
+local function SetNightVision(State)
+    NightVision = State
+
+    if NightVision then
+        Lighting.Brightness = 3
+        Lighting.Ambient = Color3.fromRGB(190, 190, 190)
+        Lighting.OutdoorAmbient = Color3.fromRGB(180, 180, 180)
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.ExposureCompensation = 1
+    else
+        Lighting.Brightness = OriginalLighting.Brightness
+        Lighting.Ambient = OriginalLighting.Ambient
+        Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
+        Lighting.ClockTime = OriginalLighting.ClockTime
+        Lighting.FogEnd = OriginalLighting.FogEnd
+        Lighting.ExposureCompensation =
+            OriginalLighting.ExposureCompensation
+    end
+end
+
+local NightVisionButton = Button(
+    VisualPage,
+    "NIGHT VISION: OFF",
+    function()
+        SetNightVision(not NightVision)
+
+        if NightVision then
+            NightVisionButton.Text = "NIGHT VISION: ON"
+        else
+            NightVisionButton.Text = "NIGHT VISION: OFF"
+        end
+    end
+)
+
+-- EFFECTS
+
+local EffectsPage = CreatePage("EFFECTS")
+
+local function Aura()
+    local Character = LP.Character
+    local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+
+    if not Root or Root:FindFirstChild("SenyaAura") then
+        return
+    end
+
+    local Emitter = Instance.new("ParticleEmitter")
+    Emitter.Name = "SenyaAura"
+    Emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    Emitter.Rate = 30
+    Emitter.Lifetime = NumberRange.new(1, 2)
+    Emitter.Speed = NumberRange.new(1, 3)
+    Emitter.SpreadAngle = Vector2.new(180, 180)
+    Emitter.Color = ColorSequence.new(Purple)
+    Emitter.Parent = Root
+end
+
+Button(EffectsPage, "PURPLE AURA ON", Aura)
+
+Button(EffectsPage, "REMOVE AURA", function()
+    local Root = LP.Character and
+        LP.Character:FindFirstChild("HumanoidRootPart")
+
+    local Emitter = Root and Root:FindFirstChild("SenyaAura")
+
+    if Emitter then
+        Emitter:Destroy()
+    end
+end)
+
+-- SETTINGS
+
+local SettingsPage = CreatePage("SETTINGS")
+
+local Mini = Instance.new("TextButton")
+Mini.Size = UDim2.fromOffset(90, 40)
+Mini.Position = UDim2.new(0, 10, .5, 0)
+Mini.Text = "SENYA HUB"
+Mini.TextColor3 = Color3.new(1, 1, 1)
+Mini.BackgroundColor3 = Purple
+Mini.Visible = false
+Mini.Parent = GUI
+
+Instance.new("UICorner", Mini).CornerRadius = UDim.new(0, 10)
+
+Button(SettingsPage, "COLLAPSE MENU", function()
+    Main.Visible = false
+    Mini.Visible = true
+end)
+
+Mini.MouseButton1Click:Connect(function()
+    Main.Visible = true
+    Mini.Visible = false
+end)
+
+Button(SettingsPage, "CLEAN ESP", function()
+    ESPEnabled = false
+    ClearESP()
+end)
+
+Button(SettingsPage, "CLOSE HUB", function()
+    ClearESP()
+
+    if NightVision then
+        SetNightVision(false)
+    end
+
+    GUI:Destroy()
+end)
+
+-- DRAG
+
+local Dragging = false
+local DragStart
+local StartPosition
+
+Title.InputBegan:Connect(function(Input)
+    if Input.UserInputType == Enum.UserInputType.Touch
+    or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+        Dragging = true
+        DragStart = Input.Position
+        StartPosition = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(Input)
+    if Dragging and (
+        Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseMovement
+    ) then
+        local Delta = Input.Position - DragStart
+
+        Main.Position = UDim2.new(
+            StartPosition.X.Scale,
+            StartPosition.X.Offset + Delta.X,
+            StartPosition.Y.Scale,
+            StartPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(Input)
+    if Input.UserInputType == Enum.UserInputType.Touch
+    or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+        Dragging = false
+    end
+end)
+
+print("SENYA HUB V3.2.3 FRIENDS EDITION LOADED")
