@@ -1,0 +1,408 @@
+--[[
+    SENYA HUB v3.0
+    Delta Android
+    Предварительная версия.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+local CoreGui = game:GetService("CoreGui")
+local old = CoreGui:FindFirstChild("SENYAHUB")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SENYAHUB"
+gui.ResetOnSpawn = false
+gui.Parent = CoreGui
+
+local main = Instance.new("Frame")
+main.Parent = gui
+main.Size = UDim2.fromOffset(280, 430)
+main.Position = UDim2.new(.5, -140, .5, -215)
+main.BackgroundColor3 = Color3.fromRGB(20, 20, 29)
+main.Active = true
+main.Draggable = true
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = main
+
+local title = Instance.new("TextLabel")
+title.Parent = main
+title.Size = UDim2.new(1, 0, 0, 42)
+title.BackgroundColor3 = Color3.fromRGB(45, 30, 65)
+title.Text = "SENYA HUB v3.0"
+title.TextColor3 = Color3.fromRGB(200, 150, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 19
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Parent = main
+scroll.Position = UDim2.fromOffset(8, 50)
+scroll.Size = UDim2.new(1, -16, 1, -58)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 3
+scroll.CanvasSize = UDim2.new(0, 0, 0, 500)
+
+local layout = Instance.new("UIListLayout")
+layout.Parent = scroll
+layout.Padding = UDim.new(0, 6)
+
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+end)
+
+local function makeButton(name, callback)
+    local b = Instance.new("TextButton")
+    b.Parent = scroll
+    b.Size = UDim2.new(1, -5, 0, 36)
+    b.BackgroundColor3 = Color3.fromRGB(48, 39, 67)
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Text = name
+    b.Font = Enum.Font.Gotham
+    b.TextSize = 13
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 7)
+    c.Parent = b
+
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function makeLabel(name)
+    local l = Instance.new("TextLabel")
+    l.Parent = scroll
+    l.Size = UDim2.new(1, -5, 0, 28)
+    l.BackgroundTransparency = 1
+    l.TextColor3 = Color3.new(1, 1, 1)
+    l.Text = name
+    l.Font = Enum.Font.Gotham
+    l.TextSize = 13
+    return l
+end
+
+-- WALK SPEED
+local speed = 16
+local speedLabel = makeLabel("Скорость: 16")
+
+local slider = Instance.new("Frame")
+slider.Parent = scroll
+slider.Size = UDim2.new(1, -5, 0, 30)
+slider.BackgroundColor3 = Color3.fromRGB(55, 45, 75)
+
+local bar = Instance.new("Frame")
+bar.Parent = slider
+bar.Size = UDim2.new(.1, 0, 1, 0)
+bar.BackgroundColor3 = Color3.fromRGB(170, 100, 255)
+
+local dragging = false
+
+local function setSpeed(x)
+    local percent = math.clamp(
+        (x - slider.AbsolutePosition.X) / slider.AbsoluteSize.X,
+        0, 1
+    )
+    speed = math.floor(16 + percent * 84)
+    bar.Size = UDim2.new(percent, 0, 1, 0)
+    speedLabel.Text = "Скорость: " .. speed
+
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum.WalkSpeed = speed end
+end
+
+slider.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        setSpeed(input.Position.X)
+    end
+end)
+
+slider.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseMovement
+    ) then
+        setSpeed(input.Position.X)
+    end
+end)
+
+-- PLAYER ESP
+local espEnabled = false
+local playerHighlights = {}
+
+local function clearPlayerESP()
+    for _, h in pairs(playerHighlights) do
+        pcall(function() h:Destroy() end)
+    end
+    table.clear(playerHighlights)
+end
+
+local function updatePlayerESP()
+    clearPlayerESP()
+    if not espEnabled then return end
+
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP and p.Character then
+            local h = Instance.new("Highlight")
+            h.FillColor = Color3.fromRGB(170, 90, 255)
+            h.OutlineColor = Color3.new(1, 1, 1)
+            h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            h.Parent = p.Character
+            playerHighlights[p] = h
+        end
+    end
+end
+
+makeButton("ESP игроков ВКЛ / ВЫКЛ", function()
+    espEnabled = not espEnabled
+    updatePlayerESP()
+end)
+
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(1)
+        updatePlayerESP()
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+    if playerHighlights[p] then
+        playerHighlights[p]:Destroy()
+        playerHighlights[p] = nil
+    end
+end)
+
+-- OBJECT SEARCH
+local shelters = {}
+local trains = {}
+local objectHighlights = {}
+local objectLabels = {}
+local connections = {}
+
+local function hasWord(name, words)
+    name = string.lower(name)
+    for _, word in ipairs(words) do
+        if string.find(name, word, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local shelterWords = {
+    "shelter", "bunker", "bomb",
+    "бункер", "убежище", "бомбоубежище"
+}
+
+local trainWords = {
+    "train", "locomotive", "rail",
+    "поезд", "вагон", "паровоз"
+}
+
+local function scan()
+    table.clear(shelters)
+    table.clear(trains)
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            if hasWord(obj.Name, shelterWords) then
+                table.insert(shelters, obj)
+            elseif hasWord(obj.Name, trainWords) then
+                table.insert(trains, obj)
+            end
+        end
+    end
+end
+
+local function rootOf(obj)
+    if obj:IsA("BasePart") then return obj end
+    return obj:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function clearObjectESP()
+    for _, h in ipairs(objectHighlights) do
+        pcall(function() h:Destroy() end)
+    end
+    for _, b in ipairs(objectLabels) do
+        pcall(function() b:Destroy() end)
+    end
+    for _, c in ipairs(connections) do
+        pcall(function() c:Disconnect() end)
+    end
+    table.clear(objectHighlights)
+    table.clear(objectLabels)
+    table.clear(connections)
+end
+
+local function addESP(obj, kind, color)
+    local root = rootOf(obj)
+    if not root then return end
+
+    local h = Instance.new("Highlight")
+    h.Adornee = obj
+    h.FillColor = color
+    h.OutlineColor = Color3.new(1, 1, 1)
+    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    h.Parent = gui
+    table.insert(objectHighlights, h)
+
+    local bb = Instance.new("BillboardGui")
+    bb.Adornee = root
+    bb.Size = UDim2.fromOffset(190, 40)
+    bb.StudsOffset = Vector3.new(0, 4, 0)
+    bb.AlwaysOnTop = true
+    bb.Parent = gui
+    table.insert(objectLabels, bb)
+
+    local txt = Instance.new("TextLabel")
+    txt.Parent = bb
+    txt.Size = UDim2.fromScale(1, 1)
+    txt.BackgroundTransparency = 1
+    txt.TextColor3 = color
+    txt.TextStrokeTransparency = 0
+    txt.Font = Enum.Font.GothamBold
+    txt.TextSize = 12
+
+    local connection = RunService.Heartbeat:Connect(function()
+        if not obj.Parent or not root.Parent then
+            bb:Destroy()
+            h:Destroy()
+            return
+        end
+
+        local char = LP.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local distance = math.floor((hrp.Position - root.Position).Magnitude)
+            txt.Text = kind .. "\n" .. obj.Name .. " | " .. distance .. " м"
+        end
+    end)
+
+    table.insert(connections, connection)
+end
+
+local objectESP = false
+
+local function refreshObjects()
+    clearObjectESP()
+    scan()
+
+    if objectESP then
+        for _, obj in ipairs(shelters) do
+            addESP(obj, "БОМБОУБЕЖИЩЕ", Color3.fromRGB(80, 230, 130))
+        end
+
+        for _, obj in ipairs(trains) do
+            addESP(obj, "ПОЕЗД", Color3.fromRGB(255, 190, 70))
+        end
+    end
+end
+
+local countLabel = makeLabel("ББ: 0 | Поезда: 0")
+
+makeButton("Сканировать карту", function()
+    refreshObjects()
+    countLabel.Text = "ББ: " .. #shelters .. " | Поезда: " .. #trains
+end)
+
+makeButton("ESP ББ и поездов ВКЛ / ВЫКЛ", function()
+    objectESP = not objectESP
+    refreshObjects()
+    countLabel.Text = "ББ: " .. #shelters .. " | Поезда: " .. #trains
+end)
+
+-- TELEPORT TO SHELTERS
+local selected = 0
+
+makeButton("Следующее ББ", function()
+    scan()
+    if #shelters == 0 then
+        countLabel.Text = "ББ не найдены"
+        return
+    end
+
+    selected = selected % #shelters + 1
+    local root = rootOf(shelters[selected])
+    local hrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+
+    if root and hrp then
+        hrp.CFrame = root.CFrame + Vector3.new(0, 5, 0)
+    end
+end)
+
+makeButton("Телепорт к первому ББ", function()
+    scan()
+    local root = shelters[1] and rootOf(shelters[1])
+    local hrp = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+
+    if root and hrp then
+        hrp.CFrame = root.CFrame + Vector3.new(0, 5, 0)
+    end
+end)
+
+-- FLY
+local flying = false
+local flyConnection
+
+makeButton("Fly ВКЛ / ВЫКЛ", function()
+    flying = not flying
+
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    if flying then
+        flyConnection = RunService.Heartbeat:Connect(function()
+            local char = LP.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if hum and root then
+                local direction = hum.MoveDirection
+                root.AssemblyLinearVelocity =
+                    Vector3.new(direction.X * 45, 0, direction.Z * 45)
+            end
+        end)
+    end
+end)
+
+-- COLLAPSE
+local mini = Instance.new("TextButton")
+mini.Parent = gui
+mini.Size = UDim2.fromOffset(100, 40)
+mini.Position = UDim2.new(0, 10, .5, 0)
+mini.BackgroundColor3 = Color3.fromRGB(80, 45, 120)
+mini.Text = "SENYA"
+mini.TextColor3 = Color3.new(1, 1, 1)
+mini.Visible = false
+
+makeButton("Свернуть меню", function()
+    main.Visible = false
+    mini.Visible = true
+end)
+
+mini.MouseButton1Click:Connect(function()
+    main.Visible = true
+    mini.Visible = false
+end)
+
+makeButton("Закрыть меню", function()
+    if flyConnection then flyConnection:Disconnect() end
+    clearPlayerESP()
+    clearObjectESP()
+    gui:Destroy()
+end)
+
+print("SENYA HUB v3.0 loaded")
