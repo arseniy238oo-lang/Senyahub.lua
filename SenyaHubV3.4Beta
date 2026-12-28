@@ -1,0 +1,866 @@
+--[[
+    SENYA HUB V3.4
+    FRIENDS EDITION
+    Delta Android
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+
+local LP = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+
+pcall(function()
+    CoreGui:FindFirstChild("SENYAHUB_V34"):Destroy()
+end)
+
+local Purple = Color3.fromRGB(175,100,255)
+local Dark = Color3.fromRGB(19,16,27)
+local Panel = Color3.fromRGB(38,29,51)
+local White = Color3.new(1,1,1)
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "SENYAHUB_V34"
+GUI.ResetOnSpawn = false
+GUI.Parent = CoreGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(500,370)
+Main.Position = UDim2.new(.5,-250,.5,-185)
+Main.BackgroundColor3 = Dark
+Main.Parent = GUI
+
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,14)
+
+local Outline = Instance.new("UIStroke",Main)
+Outline.Color = Purple
+Outline.Thickness = 2
+
+-- HEADER
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1,0,0,45)
+Header.BackgroundColor3 = Panel
+Header.Parent = Main
+
+Instance.new("UICorner",Header).CornerRadius = UDim.new(0,12)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,-90,1,0)
+Title.BackgroundTransparency = 1
+Title.Text = "✦ SENYA HUB V3.4"
+Title.TextColor3 = Purple
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 19
+Title.Parent = Header
+
+local Minimize = Instance.new("TextButton")
+Minimize.Size = UDim2.fromOffset(38,32)
+Minimize.Position = UDim2.new(1,-43,0,6)
+Minimize.Text = "—"
+Minimize.TextSize = 22
+Minimize.TextColor3 = White
+Minimize.BackgroundColor3 = Purple
+Minimize.Parent = Header
+
+Instance.new("UICorner",Minimize).CornerRadius = UDim.new(0,8)
+
+-- FLOATING ICON
+
+local Icon = Instance.new("TextButton")
+Icon.Size = UDim2.fromOffset(52,52)
+Icon.Position = UDim2.new(0,15,.5,0)
+Icon.Text = "✦"
+Icon.TextColor3 = White
+Icon.TextSize = 27
+Icon.BackgroundColor3 = Purple
+Icon.Visible = false
+Icon.Parent = GUI
+
+Instance.new("UICorner",Icon).CornerRadius = UDim.new(1,0)
+
+Minimize.MouseButton1Click:Connect(function()
+    Main.Visible = false
+    Icon.Visible = true
+end)
+
+Icon.MouseButton1Click:Connect(function()
+    Main.Visible = true
+    Icon.Visible = false
+end)
+
+-- DRAG
+
+local function MakeDraggable(Object,Handle)
+    local Dragging = false
+    local Start
+    local Position
+
+    Handle.InputBegan:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = true
+            Start = Input.Position
+            Position = Object.Position
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(Input)
+        if Dragging and (
+            Input.UserInputType == Enum.UserInputType.Touch
+            or Input.UserInputType == Enum.UserInputType.MouseMovement
+        ) then
+            local Delta = Input.Position-Start
+            Object.Position = UDim2.new(
+                Position.X.Scale,
+                Position.X.Offset+Delta.X,
+                Position.Y.Scale,
+                Position.Y.Offset+Delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = false
+        end
+    end)
+end
+
+MakeDraggable(Main,Header)
+MakeDraggable(Icon,Icon)
+
+-- NAVIGATION
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Position = UDim2.fromOffset(8,53)
+Sidebar.Size = UDim2.fromOffset(112,307)
+Sidebar.BackgroundTransparency = 1
+Sidebar.Parent = Main
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0,6)
+SideLayout.Parent = Sidebar
+
+local Pages = Instance.new("Frame")
+Pages.Position = UDim2.fromOffset(128,53)
+Pages.Size = UDim2.new(1,-136,1,-62)
+Pages.BackgroundTransparency = 1
+Pages.Parent = Main
+
+local CurrentPage
+
+local function CreatePage(Name)
+    local Page = Instance.new("ScrollingFrame")
+    Page.Size = UDim2.fromScale(1,1)
+    Page.BackgroundTransparency = 1
+    Page.ScrollBarThickness = 3
+    Page.Visible = false
+    Page.Parent = Pages
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0,7)
+    Layout.Parent = Page
+
+    Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        Page.CanvasSize = UDim2.fromOffset(0,Layout.AbsoluteContentSize.Y+15)
+    end)
+
+    local Tab = Instance.new("TextButton")
+    Tab.Size = UDim2.new(1,0,0,38)
+    Tab.BackgroundColor3 = Panel
+    Tab.Text = Name
+    Tab.TextColor3 = White
+    Tab.Font = Enum.Font.GothamBold
+    Tab.TextSize = 12
+    Tab.Parent = Sidebar
+
+    Instance.new("UICorner",Tab).CornerRadius = UDim.new(0,8)
+
+    Tab.MouseButton1Click:Connect(function()
+        if CurrentPage then
+            CurrentPage.Visible = false
+        end
+
+        CurrentPage = Page
+        Page.Visible = true
+
+        for _,B in ipairs(Sidebar:GetChildren()) do
+            if B:IsA("TextButton") then
+                B.BackgroundColor3 = Panel
+            end
+        end
+
+        Tab.BackgroundColor3 = Purple
+    end)
+
+    if not CurrentPage then
+        CurrentPage = Page
+        Page.Visible = true
+        Tab.BackgroundColor3 = Purple
+    end
+
+    return Page
+end
+
+local function Label(Page,Text)
+    local L = Instance.new("TextLabel")
+    L.Size = UDim2.new(1,-5,0,28)
+    L.BackgroundTransparency = 1
+    L.Text = Text
+    L.TextColor3 = Purple
+    L.Font = Enum.Font.GothamBold
+    L.TextSize = 14
+    L.Parent = Page
+    return L
+end
+
+local function Button(Page,Text,Callback)
+    local B = Instance.new("TextButton")
+    B.Size = UDim2.new(1,-5,0,38)
+    B.BackgroundColor3 = Panel
+    B.Text = Text
+    B.TextColor3 = White
+    B.Font = Enum.Font.Gotham
+    B.TextSize = 13
+    B.Parent = Page
+
+    Instance.new("UICorner",B).CornerRadius = UDim.new(0,8)
+
+    B.MouseButton1Click:Connect(function()
+        task.spawn(Callback)
+    end)
+
+    return B
+end
+
+-- PAGES
+
+local PlayerPage = CreatePage("PLAYER")
+local VisualPage = CreatePage("VISUALS")
+local TeleportPage = CreatePage("TELEPORT")
+local EffectsPage = CreatePage("EFFECTS")
+local SettingsPage = CreatePage("SETTINGS")
+
+-- PLAYER
+
+local Speed = 16
+
+local function Character()
+    return LP.Character
+end
+
+local function Root()
+    local C = Character()
+    return C and C:FindFirstChild("HumanoidRootPart")
+end
+
+local function Humanoid()
+    local C = Character()
+    return C and C:FindFirstChildOfClass("Humanoid")
+end
+
+local function ApplySpeed()
+    local H = Humanoid()
+    if H then H.WalkSpeed = Speed end
+end
+
+local function Slider(Page,Name,Min,Max,Default,Callback)
+    Label(Page,Name)
+
+    local Bar = Instance.new("TextButton")
+    Bar.Size = UDim2.new(1,-10,0,15)
+    Bar.BackgroundColor3 = Panel
+    Bar.Text = ""
+    Bar.Parent = Page
+
+    local Fill = Instance.new("Frame")
+    Fill.Size = UDim2.new((Default-Min)/(Max-Min),0,1,0)
+    Fill.BackgroundColor3 = Purple
+    Fill.Parent = Bar
+
+    local Display = Label(Page,tostring(Default))
+    local Dragging = false
+
+    local function Update(Input)
+        local X = math.clamp(
+            (Input.Position.X-Bar.AbsolutePosition.X)/Bar.AbsoluteSize.X,
+            0,1
+        )
+        local V = math.floor(Min+(Max-Min)*X)
+        Fill.Size = UDim2.new(X,0,1,0)
+        Display.Text = tostring(V)
+        Callback(V)
+    end
+
+    Bar.InputBegan:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = true
+            Update(Input)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(Input)
+        if Dragging and (
+            Input.UserInputType == Enum.UserInputType.Touch
+            or Input.UserInputType == Enum.UserInputType.MouseMovement
+        ) then
+            Update(Input)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(Input)
+        if Input.UserInputType == Enum.UserInputType.Touch
+        or Input.UserInputType == Enum.UserInputType.MouseButton1 then
+            Dragging = false
+        end
+    end)
+end
+
+Slider(PlayerPage,"WALK SPEED",16,100,16,function(V)
+    Speed = V
+    ApplySpeed()
+end)
+
+Button(PlayerPage,"RESET SPEED",function()
+    Speed = 16
+    ApplySpeed()
+end)
+
+-- FLY
+
+local Flying = false
+local FlySpeed = 60
+local FlyConnection
+local FlyVelocity
+local FlyGyro
+
+local FlyControls = Instance.new("Frame")
+FlyControls.Size = UDim2.fromOffset(110,100)
+FlyControls.Position = UDim2.new(1,-120,.55,0)
+FlyControls.BackgroundColor3 = Dark
+FlyControls.Visible = false
+FlyControls.Parent = GUI
+
+local Up = Instance.new("TextButton")
+Up.Size = UDim2.new(1,0,.5,0)
+Up.Text = "▲ UP"
+Up.BackgroundColor3 = Panel
+Up.TextColor3 = White
+Up.Parent = FlyControls
+
+local Down = Instance.new("TextButton")
+Down.Position = UDim2.new(0,0,.5,0)
+Down.Size = UDim2.new(1,0,.5,0)
+Down.Text = "▼ DOWN"
+Down.BackgroundColor3 = Panel
+Down.TextColor3 = White
+Down.Parent = FlyControls
+
+local FlyUp = false
+local FlyDown = false
+
+Up.MouseButton1Down:Connect(function() FlyUp = true end)
+Up.MouseButton1Up:Connect(function() FlyUp = false end)
+Down.MouseButton1Down:Connect(function() FlyDown = true end)
+Down.MouseButton1Up:Connect(function() FlyDown = false end)
+
+local function StopFly()
+    Flying = false
+    FlyControls.Visible = false
+
+    if FlyConnection then
+        FlyConnection:Disconnect()
+        FlyConnection = nil
+    end
+
+    if FlyVelocity then FlyVelocity:Destroy() end
+    if FlyGyro then FlyGyro:Destroy() end
+end
+
+local function StartFly()
+    local R = Root()
+    local H = Humanoid()
+    if not R or not H then return end
+
+    StopFly()
+    Flying = true
+    FlyControls.Visible = true
+
+    FlyVelocity = Instance.new("BodyVelocity")
+    FlyVelocity.MaxForce = Vector3.new(1e6,1e6,1e6)
+    FlyVelocity.Parent = R
+
+    FlyGyro = Instance.new("BodyGyro")
+    FlyGyro.MaxTorque = Vector3.new(1e6,1e6,1e6)
+    FlyGyro.Parent = R
+
+    FlyConnection = RunService.Heartbeat:Connect(function()
+        if not Flying or not R.Parent then
+            StopFly()
+            return
+        end
+
+        local Camera = workspace.CurrentCamera
+        local Move = H.MoveDirection*FlySpeed
+        local Vertical = 0
+
+        if FlyUp then Vertical = FlySpeed end
+        if FlyDown then Vertical = -FlySpeed end
+
+        FlyVelocity.Velocity = Vector3.new(Move.X,Vertical,Move.Z)
+        FlyGyro.CFrame = Camera.CFrame
+    end)
+end
+
+Button(PlayerPage,"FLY ON / OFF",function()
+    if Flying then StopFly() else StartFly() end
+end)
+
+Slider(PlayerPage,"FLY SPEED",20,150,60,function(V)
+    FlySpeed = V
+end)
+
+-- NOCLIP
+
+local Noclip = false
+local NoclipConnection
+local OldCollision = {}
+
+local function SetNoclip(State)
+    Noclip = State
+
+    if NoclipConnection then
+        NoclipConnection:Disconnect()
+        NoclipConnection = nil
+    end
+
+    if State then
+        NoclipConnection = RunService.Stepped:Connect(function()
+            local C = Character()
+            if not C then return end
+
+            for _,Part in ipairs(C:GetDescendants()) do
+                if Part:IsA("BasePart") then
+                    if OldCollision[Part] == nil then
+                        OldCollision[Part] = Part.CanCollide
+                    end
+                    Part.CanCollide = false
+                end
+            end
+        end)
+    else
+        for Part,Value in pairs(OldCollision) do
+            if Part and Part.Parent then
+                Part.CanCollide = Value
+            end
+        end
+        table.clear(OldCollision)
+    end
+end
+
+Button(PlayerPage,"NOCLIP ON / OFF",function()
+    SetNoclip(not Noclip)
+end)
+
+-- ESP
+
+local PlayerESP = false
+local ObjectESP = false
+local CustomerESP = false
+local ESPItems = {}
+
+local function ClearESP()
+    for _,Item in ipairs(ESPItems) do
+        pcall(function() Item:Destroy() end)
+    end
+    table.clear(ESPItems)
+end
+
+local function AddESP(Target,Name,Color)
+    if not Target or not Target.Parent then return end
+
+    local H = Instance.new("Highlight")
+    H.Adornee = Target
+    H.FillColor = Color
+    H.OutlineColor = Color
+    H.FillTransparency = .75
+    H.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    H.Parent = GUI
+    table.insert(ESPItems,H)
+
+    local R
+
+    if Target:IsA("Model") then
+        R = Target.PrimaryPart or Target:FindFirstChildWhichIsA("BasePart")
+    elseif Target:IsA("BasePart") then
+        R = Target
+    end
+
+    if R then
+        local Bill = Instance.new("BillboardGui")
+        Bill.Adornee = R
+        Bill.Size = UDim2.fromOffset(190,35)
+        Bill.StudsOffset = Vector3.new(0,4,0)
+        Bill.AlwaysOnTop = true
+        Bill.Parent = GUI
+
+        local T = Instance.new("TextLabel")
+        T.Size = UDim2.fromScale(1,1)
+        T.BackgroundTransparency = 1
+        T.Text = Name
+        T.TextColor3 = Color
+        T.TextStrokeTransparency = 0
+        T.TextSize = 13
+        T.Font = Enum.Font.GothamBold
+        T.Parent = Bill
+
+        table.insert(ESPItems,Bill)
+    end
+end
+
+local function ObjectType(Obj)
+    local Name = string.lower(Obj.Name)
+
+    if string.find(Name,"bunker",1,true)
+    or string.find(Name,"бб",1,true)
+    or string.find(Name,"big brother",1,true) then
+        return "BUNKER"
+    end
+
+    if string.find(Name,"shop",1,true)
+    or string.find(Name,"магазин",1,true)
+    or string.find(Name,"store",1,true) then
+        return "SHOP"
+    end
+
+    if string.find(Name,"deliver",1,true)
+    or string.find(Name,"доставка",1,true) then
+        return "DELIVERIES"
+    end
+
+    local Trains = {
+        "сапсан","ласточка","иволга",
+        "эп2д","эд4м","финист","поезд","train"
+    }
+
+    for _,Word in ipairs(Trains) do
+        if string.find(Name,Word,1,true) then
+            return "TRAIN"
+        end
+    end
+end
+
+local function IsCustomer(Obj)
+    if not Obj:IsA("Model") then return false end
+    if not Obj:FindFirstChildOfClass("Humanoid") then return false end
+
+    local Name = string.lower(Obj.Name)
+
+    local Words = {
+        "customer","client","buyer",
+        "покупатель","заказчик"
+    }
+
+    for _,Word in ipairs(Words) do
+        if string.find(Name,Word,1,true) then
+            return true
+        end
+    end
+
+    return false
+end
+
+local function UpdateESP()
+    ClearESP()
+
+    if PlayerESP then
+        for _,P in ipairs(Players:GetPlayers()) do
+            if P ~= LP and P.Character then
+                AddESP(P.Character,P.DisplayName,Purple)
+            end
+        end
+    end
+
+    for _,Obj in ipairs(workspace:GetDescendants()) do
+        if Obj:IsA("Model") or Obj:IsA("BasePart") then
+            local Type = ObjectType(Obj)
+
+            if ObjectESP and Type then
+                local Colors = {
+                    BUNKER = Color3.fromRGB(255,60,60),
+                    SHOP = Color3.fromRGB(70,255,100),
+                    DELIVERIES = Color3.fromRGB(255,200,40),
+                    TRAIN = Color3.fromRGB(70,200,255)
+                }
+
+                AddESP(Obj,Type.." | "..Obj.Name,Colors[Type])
+            end
+
+            if CustomerESP and IsCustomer(Obj) then
+                AddESP(Obj,"DELIVERY CUSTOMER",
+                    Color3.fromRGB(255,120,220))
+            end
+        end
+    end
+end
+
+Button(VisualPage,"PLAYER ESP ON / OFF",function()
+    PlayerESP = not PlayerESP
+    UpdateESP()
+end)
+
+Button(VisualPage,"BUNKER / SHOP / DELIVERIES / TRAINS ESP",function()
+    ObjectESP = not ObjectESP
+    UpdateESP()
+end)
+
+Button(VisualPage,"DELIVERY CUSTOMER ESP",function()
+    CustomerESP = not CustomerESP
+    UpdateESP()
+end)
+
+Button(VisualPage,"REFRESH ESP",UpdateESP)
+
+-- NIGHT VISION
+
+local NightVision = false
+
+local Original = {
+    Brightness = Lighting.Brightness,
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient,
+    ClockTime = Lighting.ClockTime,
+    FogEnd = Lighting.FogEnd,
+    Exposure = Lighting.ExposureCompensation
+}
+
+local function SetNightVision(State)
+    NightVision = State
+
+    if State then
+        Lighting.Brightness = 3
+        Lighting.Ambient = Color3.fromRGB(190,190,190)
+        Lighting.OutdoorAmbient = Color3.fromRGB(180,180,180)
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.ExposureCompensation = 1
+    else
+        Lighting.Brightness = Original.Brightness
+        Lighting.Ambient = Original.Ambient
+        Lighting.OutdoorAmbient = Original.OutdoorAmbient
+        Lighting.ClockTime = Original.ClockTime
+        Lighting.FogEnd = Original.FogEnd
+        Lighting.ExposureCompensation = Original.Exposure
+    end
+end
+
+Button(VisualPage,"NIGHT VISION ON / OFF",function()
+    SetNightVision(not NightVision)
+end)
+
+-- WORLD SCANNER / TELEPORT
+
+local Found = {
+    BUNKER = {},
+    SHOP = {},
+    DELIVERIES = {},
+    TRAIN = {}
+}
+
+local function ScanWorld()
+    for _,List in pairs(Found) do
+        table.clear(List)
+    end
+
+    for _,Obj in ipairs(workspace:GetDescendants()) do
+        if Obj:IsA("Model") or Obj:IsA("BasePart") then
+            local Type = ObjectType(Obj)
+
+            if Type then
+                table.insert(Found[Type],Obj)
+            end
+        end
+    end
+
+    return #Found.BUNKER,#Found.SHOP,
+        #Found.DELIVERIES,#Found.TRAIN
+end
+
+local function TeleportTo(Obj)
+    local R = Root()
+    local Target
+
+    if Obj:IsA("Model") then
+        Target = Obj.PrimaryPart or Obj:FindFirstChildWhichIsA("BasePart")
+    elseif Obj:IsA("BasePart") then
+        Target = Obj
+    end
+
+    if R and Target then
+        R.CFrame = Target.CFrame + Vector3.new(0,5,0)
+    end
+end
+
+local ScanText = Label(TeleportPage,"Нажми SCAN WORLD")
+
+Button(TeleportPage,"SCAN WORLD",function()
+    local B,S,D,T = ScanWorld()
+    ScanText.Text =
+        "BUNKER: "..B..
+        " | SHOP: "..S..
+        " | DELIVERIES: "..D..
+        " | TRAINS: "..T
+end)
+
+local function TeleportFirst(Type)
+    if #Found[Type] == 0 then
+        warn("SENYA HUB: Сначала нажми SCAN WORLD")
+        return
+    end
+
+    TeleportTo(Found[Type][1])
+end
+
+Button(TeleportPage,"TP TO BUNKER",function()
+    TeleportFirst("BUNKER")
+end)
+
+Button(TeleportPage,"TP TO SHOP",function()
+    TeleportFirst("SHOP")
+end)
+
+Button(TeleportPage,"TP TO DELIVERIES",function()
+    TeleportFirst("DELIVERIES")
+end)
+
+Button(TeleportPage,"TP TO TRAIN",function()
+    TeleportFirst("TRAIN")
+end)
+
+-- AURAS
+
+local AuraEmitter
+
+local Auras = {
+    {
+        Name = "PURPLE AURA",
+        Texture = "rbxasset://textures/particles/sparkles_main.dds",
+        Color = Color3.fromRGB(175,100,255)
+    },
+    {
+        Name = "BLUE AURA",
+        Texture = "rbxasset://textures/particles/sparkles_main.dds",
+        Color = Color3.fromRGB(50,160,255)
+    },
+    {
+        Name = "PINK AURA",
+        Texture = "rbxasset://textures/particles/sparkles_main.dds",
+        Color = Color3.fromRGB(255,80,190)
+    },
+    {
+        Name = "GOLD AURA",
+        Texture = "rbxasset://textures/particles/sparkles_main.dds",
+        Color = Color3.fromRGB(255,210,50)
+    },
+    {
+        Name = "FIRE AURA",
+        Texture = "rbxasset://textures/particles/fire_main.dds",
+        Color = Color3.fromRGB(255,100,30)
+    }
+}
+
+local function RemoveAura()
+    if AuraEmitter then
+        AuraEmitter:Destroy()
+        AuraEmitter = nil
+    end
+end
+
+local function SetAura(Data)
+    RemoveAura()
+
+    local R = Root()
+    if not R then return end
+
+    AuraEmitter = Instance.new("ParticleEmitter")
+    AuraEmitter.Name = "SenyaAura"
+    AuraEmitter.Texture = Data.Texture
+    AuraEmitter.Color = ColorSequence.new(Data.Color)
+    AuraEmitter.Rate = 45
+    AuraEmitter.Lifetime = NumberRange.new(1,2)
+    AuraEmitter.Speed = NumberRange.new(1,4)
+    AuraEmitter.SpreadAngle = Vector2.new(180,180)
+    AuraEmitter.LightEmission = .8
+    AuraEmitter.Parent = R
+end
+
+Label(EffectsPage,"CHOOSE AURA")
+
+for _,Data in ipairs(Auras) do
+    Button(EffectsPage,Data.Name,function()
+        SetAura(Data)
+    end)
+end
+
+Button(EffectsPage,"REMOVE AURA",RemoveAura)
+
+-- SETTINGS
+
+Button(SettingsPage,"CLEAR ESP",function()
+    PlayerESP = false
+    ObjectESP = false
+    CustomerESP = false
+    ClearESP()
+end)
+
+Button(SettingsPage,"RESET NOCLIP",function()
+    SetNoclip(false)
+end)
+
+Button(SettingsPage,"STOP FLY",StopFly)
+
+Button(SettingsPage,"CLOSE HUB",function()
+    StopFly()
+    SetNoclip(false)
+    RemoveAura()
+    ClearESP()
+
+    if NightVision then
+        SetNightVision(false)
+    end
+
+    GUI:Destroy()
+end)
+
+-- AUTO REFRESH
+
+task.spawn(function()
+    while GUI.Parent do
+        task.wait(5)
+
+        if PlayerESP or ObjectESP or CustomerESP then
+            UpdateESP()
+        end
+    end
+end)
+
+LP.CharacterAdded:Connect(function()
+    task.wait(1)
+    ApplySpeed()
+
+    if Noclip then
+        SetNoclip(true)
+    end
+
+    if PlayerESP or ObjectESP or CustomerESP then
+        UpdateESP()
+    end
+end)
+
+print("SENYA HUB V3.4 LOADED")
