@@ -1,0 +1,993 @@
+--[[
+    SENYA HUB V4.0 ULTIMATE
+    FRIENDS EDITION
+    UI + VISUAL TOOLS
+    Roblox LocalScript
+]]
+
+--// SERVICES
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
+
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
+local Camera = workspace.CurrentCamera
+
+--// CLEANUP
+pcall(function()
+    local old = PlayerGui:FindFirstChild("SENYAHUB_V40")
+    if old then old:Destroy() end
+end)
+
+--// CONFIGURATION
+local Config = {
+    Theme = "Purple",
+    NightVision = false,
+    FPS = false,
+    Crosshair = false,
+    Bloom = false,
+    ColorCorrection = false,
+    FOV = 70,
+    UIScale = 1,
+    Favorites = {},
+    Notifications = true
+}
+
+local Themes = {
+    Purple = {
+        Main = Color3.fromRGB(22, 16, 34),
+        Secondary = Color3.fromRGB(37, 25, 55),
+        Accent = Color3.fromRGB(160, 90, 255),
+        Text = Color3.fromRGB(245, 240, 255),
+        Muted = Color3.fromRGB(165, 150, 185)
+    },
+
+    Blue = {
+        Main = Color3.fromRGB(15, 23, 38),
+        Secondary = Color3.fromRGB(25, 40, 65),
+        Accent = Color3.fromRGB(65, 145, 255),
+        Text = Color3.fromRGB(240, 248, 255),
+        Muted = Color3.fromRGB(150, 175, 205)
+    },
+
+    Red = {
+        Main = Color3.fromRGB(35, 16, 20),
+        Secondary = Color3.fromRGB(55, 25, 30),
+        Accent = Color3.fromRGB(255, 75, 90),
+        Text = Color3.fromRGB(255, 240, 240),
+        Muted = Color3.fromRGB(200, 150, 155)
+    },
+
+    Green = {
+        Main = Color3.fromRGB(15, 30, 24),
+        Secondary = Color3.fromRGB(25, 48, 37),
+        Accent = Color3.fromRGB(65, 210, 135),
+        Text = Color3.fromRGB(235, 255, 245),
+        Muted = Color3.fromRGB(145, 190, 165)
+    }
+}
+
+local Theme = Themes[Config.Theme]
+
+--// UTILITY
+local function Create(class, props, parent)
+    local obj = Instance.new(class)
+
+    for key, value in pairs(props or {}) do
+        obj[key] = value
+    end
+
+    obj.Parent = parent
+    return obj
+end
+
+local function Round(object, radius)
+    Create("UICorner", {
+        CornerRadius = UDim.new(0, radius or 8)
+    }, object)
+end
+
+local function Stroke(object, color, thickness)
+    return Create("UIStroke", {
+        Color = color or Theme.Accent,
+        Thickness = thickness or 1,
+        Transparency = 0.25
+    }, object)
+end
+
+local function Tween(object, properties, duration)
+    local info = TweenInfo.new(
+        duration or 0.2,
+        Enum.EasingStyle.Quint,
+        Enum.EasingDirection.Out
+    )
+
+    local animation = TweenService:Create(
+        object,
+        info,
+        properties
+    )
+
+    animation:Play()
+    return animation
+end
+
+local function Notify(title, message)
+    if not Config.Notifications then return end
+
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = title,
+            Text = message,
+            Duration = 3
+        })
+    end)
+end
+
+--// GUI
+local Screen = Create("ScreenGui", {
+    Name = "SENYAHUB_V40",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+}, PlayerGui)
+
+local Scale = Create("UIScale", {
+    Scale = Config.UIScale
+}, Screen)
+
+--// FIXED ICON
+local Icon = Create("TextButton", {
+    Name = "HubIcon",
+    Size = UDim2.fromOffset(48, 48),
+    Position = UDim2.new(0, 12, 0, 12),
+    BackgroundColor3 = Theme.Secondary,
+    Text = "✦",
+    TextColor3 = Theme.Text,
+    TextSize = 27,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false,
+    ZIndex = 20
+}, Screen)
+
+Round(Icon, 15)
+Stroke(Icon, Theme.Accent, 2)
+
+--// MAIN WINDOW
+local Main = Create("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(560, 390),
+    Position = UDim2.new(0.5, -280, 0.5, -195),
+    BackgroundColor3 = Theme.Main,
+    BorderSizePixel = 0,
+    Visible = false
+}, Screen)
+
+Round(Main, 13)
+Stroke(Main, Theme.Accent, 1.5)
+
+--// HEADER
+local Header = Create("Frame", {
+    Size = UDim2.new(1, 0, 0, 48),
+    BackgroundColor3 = Theme.Secondary,
+    BorderSizePixel = 0
+}, Main)
+
+Round(Header, 12)
+
+local HeaderTitle = Create("TextLabel", {
+    Position = UDim2.fromOffset(15, 0),
+    Size = UDim2.new(0.7, 0, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "✦ SENYA HUB V4.0 ULTIMATE",
+    TextColor3 = Theme.Text,
+    TextSize = 16,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+local Minimize = Create("TextButton", {
+    Size = UDim2.fromOffset(35, 32),
+    Position = UDim2.new(1, -82, 0, 8),
+    BackgroundColor3 = Theme.Main,
+    Text = "—",
+    TextColor3 = Theme.Text,
+    TextSize = 19,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, Header)
+
+Round(Minimize, 8)
+
+local Close = Create("TextButton", {
+    Size = UDim2.fromOffset(35, 32),
+    Position = UDim2.new(1, -42, 0, 8),
+    BackgroundColor3 = Color3.fromRGB(150, 45, 65),
+    Text = "×",
+    TextColor3 = Color3.new(1, 1, 1),
+    TextSize = 22,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, Header)
+
+Round(Close, 8)
+
+--// DRAG WINDOW ONLY
+do
+    local dragging = false
+    local dragStart
+    local startPosition
+
+    Header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            dragging = true
+            dragStart = input.Position
+            startPosition = Main.Position
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if not dragging then return end
+
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            local delta = input.Position - dragStart
+
+            Main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+--// SIDEBAR
+local Sidebar = Create("Frame", {
+    Position = UDim2.fromOffset(10, 58),
+    Size = UDim2.new(0, 145, 1, -68),
+    BackgroundColor3 = Theme.Secondary,
+    BorderSizePixel = 0
+}, Main)
+
+Round(Sidebar, 10)
+
+local SideLayout = Create("UIListLayout", {
+    Padding = UDim.new(0, 6),
+    SortOrder = Enum.SortOrder.LayoutOrder
+}, Sidebar)
+
+Create("UIPadding", {
+    PaddingTop = UDim.new(0, 10),
+    PaddingLeft = UDim.new(0, 8),
+    PaddingRight = UDim.new(0, 8)
+}, Sidebar)
+
+--// CONTENT
+local Content = Create("Frame", {
+    Position = UDim2.fromOffset(165, 58),
+    Size = UDim2.new(1, -175, 1, -68),
+    BackgroundTransparency = 1
+}, Main)
+
+local PageTitle = Create("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 32),
+    BackgroundTransparency = 1,
+    Text = "PLAYER",
+    TextColor3 = Theme.Text,
+    TextSize = 19,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Content)
+
+local Search = Create("TextBox", {
+    Position = UDim2.fromOffset(0, 38),
+    Size = UDim2.new(1, 0, 0, 32),
+    BackgroundColor3 = Theme.Secondary,
+    Text = "",
+    PlaceholderText = "Поиск функций...",
+    PlaceholderColor3 = Theme.Muted,
+    TextColor3 = Theme.Text,
+    TextSize = 13,
+    Font = Enum.Font.Gotham,
+    ClearTextOnFocus = false
+}, Content)
+
+Round(Search, 7)
+
+local PageHolder = Create("ScrollingFrame", {
+    Position = UDim2.fromOffset(0, 78),
+    Size = UDim2.new(1, 0, 1, -78),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = Theme.Accent,
+    CanvasSize = UDim2.new()
+}, Content)
+
+local PageLayout = Create("UIListLayout", {
+    Padding = UDim.new(0, 7),
+    SortOrder = Enum.SortOrder.LayoutOrder
+}, PageHolder)
+
+PageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    PageHolder.CanvasSize = UDim2.new(
+        0, 0, 0, PageLayout.AbsoluteContentSize.Y + 12
+    )
+end)
+
+--// PAGE SYSTEM
+local Pages = {}
+local CurrentPage = nil
+local Buttons = {}
+
+local function ClearPage()
+    for _, object in ipairs(PageHolder:GetChildren()) do
+        if object:IsA("GuiObject") then
+            object:Destroy()
+        end
+    end
+
+    table.clear(Buttons)
+end
+
+local function CreatePage(name)
+    local page = {}
+
+    function page:Label(text)
+        local label = Create("TextLabel", {
+            Size = UDim2.new(1, -5, 0, 27),
+            BackgroundTransparency = 1,
+            Text = text,
+            TextColor3 = Theme.Muted,
+            TextSize = 13,
+            Font = Enum.Font.GothamBold,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, PageHolder)
+
+        table.insert(Buttons, {
+            Object = label,
+            Name = text
+        })
+
+        return label
+    end
+
+    function page:Button(text, callback)
+        local button = Create("TextButton", {
+            Size = UDim2.new(1, -5, 0, 38),
+            BackgroundColor3 = Theme.Secondary,
+            Text = text,
+            TextColor3 = Theme.Text,
+            TextSize = 13,
+            Font = Enum.Font.Gotham,
+            AutoButtonColor = false
+        }, PageHolder)
+
+        Round(button, 8)
+
+        local favorite = Create("TextButton", {
+            Size = UDim2.fromOffset(30, 30),
+            Position = UDim2.new(1, -34, 0, 4),
+            BackgroundTransparency = 1,
+            Text = Config.Favorites[text] and "★" or "☆",
+            TextColor3 = Theme.Accent,
+            TextSize = 19,
+            Font = Enum.Font.GothamBold
+        }, button)
+
+        favorite.MouseButton1Click:Connect(function()
+            Config.Favorites[text] = not Config.Favorites[text]
+
+            favorite.Text = Config.Favorites[text] and "★" or "☆"
+
+            Notify(
+                "SENYA HUB",
+                Config.Favorites[text]
+                and "Добавлено в избранное"
+                or "Удалено из избранного"
+            )
+        end)
+
+        button.MouseButton1Click:Connect(function()
+            if callback then
+                local success, err = pcall(callback)
+
+                if not success then
+                    warn("[SENYA HUB] " .. tostring(err))
+                    Notify("Ошибка", "Не удалось выполнить функцию")
+                end
+            end
+        end)
+
+        button.MouseEnter:Connect(function()
+            Tween(button, {
+                BackgroundColor3 = Theme.Accent
+            }, 0.12)
+        end)
+
+        button.MouseLeave:Connect(function()
+            Tween(button, {
+                BackgroundColor3 = Theme.Secondary
+            }, 0.12)
+        end)
+
+        table.insert(Buttons, {
+            Object = button,
+            Name = text
+        })
+
+        return button
+    end
+
+    function page:Slider(text, min, max, default, callback)
+        local holder = Create("Frame", {
+            Size = UDim2.new(1, -5, 0, 57),
+            BackgroundColor3 = Theme.Secondary
+        }, PageHolder)
+
+        Round(holder, 8)
+
+        Create("TextLabel", {
+            Position = UDim2.fromOffset(10, 4),
+            Size = UDim2.new(0.7, 0, 0, 20),
+            BackgroundTransparency = 1,
+            Text = text,
+            TextColor3 = Theme.Text,
+            TextSize = 12,
+            Font = Enum.Font.Gotham,
+            TextXAlignment = Enum.TextXAlignment.Left
+        }, holder)
+
+        local valueLabel = Create("TextLabel", {
+            Position = UDim2.new(1, -55, 0, 4),
+            Size = UDim2.fromOffset(45, 20),
+            BackgroundTransparency = 1,
+            Text = tostring(default),
+            TextColor3 = Theme.Accent,
+            TextSize = 12,
+            Font = Enum.Font.GothamBold
+        }, holder)
+
+        local bar = Create("Frame", {
+            Position = UDim2.fromOffset(10, 34),
+            Size = UDim2.new(1, -20, 0, 7),
+            BackgroundColor3 = Theme.Main
+        }, holder)
+
+        Round(bar, 5)
+
+        local fill = Create("Frame", {
+            Size = UDim2.new(
+                (default - min) / (max - min), 0, 1, 0
+            ),
+            BackgroundColor3 = Theme.Accent
+        }, bar)
+
+        Round(fill, 5)
+
+        local knob = Create("Frame", {
+            Size = UDim2.fromOffset(15, 15),
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(
+                (default - min) / (max - min), 0, 0.5, 0
+            ),
+            BackgroundColor3 = Theme.Text
+        }, bar)
+
+        Round(knob, 10)
+
+        local sliding = false
+
+        local function Update(input)
+            local percent = math.clamp(
+                (input.Position.X - bar.AbsolutePosition.X)
+                / bar.AbsoluteSize.X,
+                0,
+                1
+            )
+
+            local value = math.floor(
+                min + (max - min) * percent
+            )
+
+            fill.Size = UDim2.new(percent, 0, 1, 0)
+            knob.Position = UDim2.new(percent, 0, 0.5, 0)
+            valueLabel.Text = tostring(value)
+
+            if callback then callback(value) end
+        end
+
+        bar.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+                sliding = true
+                Update(input)
+            end
+        end)
+
+        UIS.InputChanged:Connect(function(input)
+            if sliding and (
+                input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch
+            ) then
+                Update(input)
+            end
+        end)
+
+        UIS.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+                sliding = false
+            end
+        end)
+
+        table.insert(Buttons, {
+            Object = holder,
+            Name = text
+        })
+    end
+
+    return page
+end
+
+--// PAGE NAVIGATION
+local function OpenPage(name)
+    if not Pages[name] then return end
+
+    CurrentPage = name
+    PageTitle.Text = name
+    Search.Text = ""
+
+    ClearPage()
+    Pages[name]()
+end
+
+local function AddTab(name)
+    local button = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 36),
+        BackgroundColor3 = Theme.Main,
+        Text = name,
+        TextColor3 = Theme.Text,
+        TextSize = 12,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, Sidebar)
+
+    Round(button, 7)
+
+    button.MouseButton1Click:Connect(function()
+        OpenPage(name)
+    end)
+end
+
+--// VISUAL EFFECTS
+local OriginalLighting = {
+    Brightness = Lighting.Brightness,
+    ClockTime = Lighting.ClockTime,
+    Ambient = Lighting.Ambient,
+    OutdoorAmbient = Lighting.OutdoorAmbient
+}
+
+local function SetNightVision(enabled)
+    Config.NightVision = enabled
+
+    if enabled then
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        Lighting.Ambient = Color3.fromRGB(180, 180, 180)
+        Lighting.OutdoorAmbient = Color3.fromRGB(180, 180, 180)
+    else
+        Lighting.Brightness = OriginalLighting.Brightness
+        Lighting.ClockTime = OriginalLighting.ClockTime
+        Lighting.Ambient = OriginalLighting.Ambient
+        Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
+    end
+end
+
+local BloomEffect = Create("BloomEffect", {
+    Enabled = false,
+    Intensity = 0.5,
+    Size = 24,
+    Threshold = 1
+}, Lighting)
+
+local ColorEffect = Create("ColorCorrectionEffect", {
+    Enabled = false,
+    Brightness = 0.05,
+    Contrast = 0.1,
+    Saturation = 0.15
+}, Lighting)
+
+--// PLAYER PAGE
+Pages.PLAYER = function()
+    local p = CreatePage("PLAYER")
+
+    p:Label("PLAYER SETTINGS")
+
+    p:Slider("Camera FOV", 50, 120, Config.FOV, function(value)
+        Config.FOV = value
+        Camera.FieldOfView = value
+    end)
+
+    p:Slider("UI Scale", 70, 120, 100, function(value)
+        Config.UIScale = value / 100
+        Scale.Scale = Config.UIScale
+    end)
+
+    p:Button("Reset Camera FOV", function()
+        Config.FOV = 70
+        Camera.FieldOfView = 70
+        Notify("SENYA HUB", "FOV сброшен")
+    end)
+
+    p:Button("Reset UI Scale", function()
+        Config.UIScale = 1
+        Scale.Scale = 1
+    end)
+
+    p:Button("Refresh Character", function()
+        if LP.Character then
+            local humanoid = LP.Character:FindFirstChildOfClass("Humanoid")
+
+            if humanoid then
+                Camera.CameraSubject = humanoid
+            end
+        end
+    end)
+end
+
+--// VISUALS PAGE
+Pages.VISUALS = function()
+    local p = CreatePage("VISUALS")
+
+    p:Label("VISUAL SETTINGS")
+
+    p:Button("Night Vision: ON / OFF", function()
+        SetNightVision(not Config.NightVision)
+        Notify(
+            "NIGHT VISION",
+            Config.NightVision and "Включено" or "Выключено"
+        )
+    end)
+
+    p:Button("Bloom: ON / OFF", function()
+        Config.Bloom = not Config.Bloom
+        BloomEffect.Enabled = Config.Bloom
+    end)
+
+    p:Button("Color Correction: ON / OFF", function()
+        Config.ColorCorrection = not Config.ColorCorrection
+        ColorEffect.Enabled = Config.ColorCorrection
+    end)
+
+    p:Button("Crosshair: ON / OFF", function()
+        Config.Crosshair = not Config.Crosshair
+
+        local cross = Screen:FindFirstChild("Crosshair")
+
+        if Config.Crosshair then
+            if not cross then
+                cross = Create("TextLabel", {
+                    Name = "Crosshair",
+                    Size = UDim2.fromOffset(30, 30),
+                    Position = UDim2.new(0.5, -15, 0.5, -15),
+                    BackgroundTransparency = 1,
+                    Text = "+",
+                    TextColor3 = Color3.new(1, 1, 1),
+                    TextSize = 27,
+                    Font = Enum.Font.GothamBold,
+                    ZIndex = 50
+                }, Screen)
+            end
+        elseif cross then
+            cross:Destroy()
+        end
+    end)
+
+    p:Button("Reset Visual Effects", function()
+        SetNightVision(false)
+        Config.Bloom = false
+        Config.ColorCorrection = false
+        BloomEffect.Enabled = false
+        ColorEffect.Enabled = false
+        Config.Crosshair = false
+
+        local cross = Screen:FindFirstChild("Crosshair")
+        if cross then cross:Destroy() end
+
+        Notify("SENYA HUB", "Эффекты сброшены")
+    end)
+end
+
+--// EFFECTS PAGE
+Pages.EFFECTS = function()
+    local p = CreatePage("EFFECTS")
+
+    p:Label("SCREEN EFFECTS")
+
+    p:Button("Purple Theme Effect", function()
+        ColorEffect.TintColor = Color3.fromRGB(210, 170, 255)
+        ColorEffect.Enabled = true
+        Config.ColorCorrection = true
+    end)
+
+    p:Button("Blue Theme Effect", function()
+        ColorEffect.TintColor = Color3.fromRGB(160, 200, 255)
+        ColorEffect.Enabled = true
+        Config.ColorCorrection = true
+    end)
+
+    p:Button("Pink Theme Effect", function()
+        ColorEffect.TintColor = Color3.fromRGB(255, 170, 210)
+        ColorEffect.Enabled = true
+        Config.ColorCorrection = true
+    end)
+
+    p:Button("Disable Screen Effects", function()
+        ColorEffect.Enabled = false
+        BloomEffect.Enabled = false
+        Config.ColorCorrection = false
+        Config.Bloom = false
+    end)
+end
+
+--// FAVORITES PAGE
+Pages.FAVORITES = function()
+    local p = CreatePage("FAVORITES")
+
+    p:Label("YOUR FAVORITES")
+
+    local count = 0
+
+    for name, enabled in pairs(Config.Favorites) do
+        if enabled then
+            count += 1
+            p:Label("★ " .. name)
+        end
+    end
+
+    if count == 0 then
+        p:Label("Пока нет избранных функций")
+    end
+
+    p:Button("Clear Favorites", function()
+        table.clear(Config.Favorites)
+        Notify("SENYA HUB", "Избранное очищено")
+        OpenPage("FAVORITES")
+    end)
+end
+
+--// SETTINGS PAGE
+Pages.SETTINGS = function()
+    local p = CreatePage("SETTINGS")
+
+    p:Label("HUB SETTINGS")
+
+    p:Button("Theme: Purple", function()
+        ApplyTheme("Purple")
+    end)
+
+    p:Button("Theme: Blue", function()
+        ApplyTheme("Blue")
+    end)
+
+    p:Button("Theme: Red", function()
+        ApplyTheme("Red")
+    end)
+
+    p:Button("Theme: Green", function()
+        ApplyTheme("Green")
+    end)
+
+    p:Button("Notifications: ON / OFF", function()
+        Config.Notifications = not Config.Notifications
+        Notify("SENYA HUB", "Настройка уведомлений изменена")
+    end)
+
+    p:Button("Reset All Settings", function()
+        SetNightVision(false)
+
+        Config.FOV = 70
+        Config.UIScale = 1
+        Config.Bloom = false
+        Config.ColorCorrection = false
+        Config.Crosshair = false
+
+        Camera.FieldOfView = 70
+        Scale.Scale = 1
+
+        BloomEffect.Enabled = false
+        ColorEffect.Enabled = false
+
+        local cross = Screen:FindFirstChild("Crosshair")
+        if cross then cross:Destroy() end
+
+        Notify("SENYA HUB", "Настройки сброшены")
+    end)
+
+    p:Button("Close Hub", function()
+        Screen:Destroy()
+    end)
+end
+
+--// THEME SYSTEM
+function ApplyTheme(name)
+    if not Themes[name] then return end
+
+    Config.Theme = name
+    Theme = Themes[name]
+
+    Main.BackgroundColor3 = Theme.Main
+    Header.BackgroundColor3 = Theme.Secondary
+    Sidebar.BackgroundColor3 = Theme.Secondary
+    Icon.BackgroundColor3 = Theme.Secondary
+    Icon.TextColor3 = Theme.Text
+
+    HeaderTitle.TextColor3 = Theme.Text
+    PageTitle.TextColor3 = Theme.Text
+    Search.BackgroundColor3 = Theme.Secondary
+    Search.TextColor3 = Theme.Text
+    Search.PlaceholderColor3 = Theme.Muted
+
+    for _, object in ipairs({Main, Icon}) do
+        local outline = object:FindFirstChildOfClass("UIStroke")
+
+        if outline then
+            outline.Color = Theme.Accent
+        end
+    end
+
+    Notify("SENYA HUB", "Тема изменена: " .. name)
+
+    if CurrentPage then
+        OpenPage(CurrentPage)
+    end
+end
+
+--// TABS
+AddTab("PLAYER")
+AddTab("VISUALS")
+AddTab("EFFECTS")
+AddTab("FAVORITES")
+AddTab("SETTINGS")
+
+--// SEARCH
+Search:GetPropertyChangedSignal("Text"):Connect(function()
+    local query = string.lower(Search.Text)
+
+    for _, item in ipairs(Buttons) do
+        local visible = string.find(
+            string.lower(item.Name),
+            query,
+            1,
+            true
+        ) ~= nil
+
+        item.Object.Visible = visible
+    end
+end)
+
+--// FPS COUNTER
+local FPSLabel = Create("TextLabel", {
+    Name = "FPSCounter",
+    Size = UDim2.fromOffset(120, 25),
+    Position = UDim2.new(1, -130, 0, 12),
+    BackgroundColor3 = Theme.Secondary,
+    TextColor3 = Theme.Text,
+    Text = "FPS: --",
+    TextSize = 13,
+    Font = Enum.Font.GothamBold,
+    Visible = false
+}, Screen)
+
+Round(FPSLabel, 7)
+
+local frameCount = 0
+local lastFPSUpdate = os.clock()
+
+RunService.RenderStepped:Connect(function()
+    frameCount += 1
+
+    local now = os.clock()
+
+    if now - lastFPSUpdate >= 1 then
+        FPSLabel.Text = "FPS: " .. tostring(frameCount)
+        frameCount = 0
+        lastFPSUpdate = now
+    end
+end)
+
+Pages.PERFORMANCE = function()
+    local p = CreatePage("PERFORMANCE")
+
+    p:Label("PERFORMANCE MONITOR")
+
+    p:Button("FPS Counter: ON / OFF", function()
+        Config.FPS = not Config.FPS
+        FPSLabel.Visible = Config.FPS
+    end)
+
+    p:Button("Reset FPS Counter", function()
+        frameCount = 0
+        FPSLabel.Text = "FPS: --"
+    end)
+end
+
+AddTab("PERFORMANCE")
+
+--// OPEN AND MINIMIZE
+local function OpenHub()
+    Main.Visible = true
+    Tween(Main, {
+        Size = UDim2.fromOffset(560, 390)
+    }, 0.2)
+end
+
+local function HideHub()
+    Main.Visible = false
+end
+
+Icon.MouseButton1Click:Connect(function()
+    if Main.Visible then
+        HideHub()
+    else
+        OpenHub()
+    end
+end)
+
+Minimize.MouseButton1Click:Connect(HideHub)
+
+Close.MouseButton1Click:Connect(function()
+    Screen:Destroy()
+end)
+
+--// INITIAL PAGE
+OpenPage("PLAYER")
+
+--// RESPONSIVE LAYOUT
+local function UpdateScale()
+    local viewport = Camera.ViewportSize
+
+    if viewport.X < 600 then
+        Scale.Scale = 0.78
+        Main.Size = UDim2.fromOffset(560, 390)
+        Main.Position = UDim2.new(0.5, -280, 0.5, -195)
+    else
+        Scale.Scale = Config.UIScale
+    end
+end
+
+Camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
+UpdateScale()
+
+--// CHARACTER RESPAWN
+LP.CharacterAdded:Connect(function()
+    task.wait(1)
+
+    Camera = workspace.CurrentCamera
+    Camera.FieldOfView = Config.FOV
+end)
+
+--// START
+Notify("SENYA HUB V4.0", "ULTIMATE успешно запущен!")
+
+print("================================")
+print(" SENYA HUB V4.0 ULTIMATE")
+print(" Successfully Loaded")
+print("================================")
